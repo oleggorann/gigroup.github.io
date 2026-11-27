@@ -1541,6 +1541,7 @@ const PEOPLE = [
     flag:  "🇺🇦",
     locker: 105,
     dispatcher: "Daniel - 1 Hala",
+    city:       "Hradec Králové - Ubytovna",
     city:       "",
     dovolena:   "", 
     helma:  "1",
@@ -1618,7 +1619,7 @@ const PEOPLE = [
     flag:  "🇺🇦",
     locker: 82,
     dispatcher: "Matěj - 1 Hala",
-    city:       "Březhrad",
+    city:       "Hradec Králové - Ubytovna",
     dovolena:   "", 
 	nastup:     "21.07.2026",
     helma:  "1",
@@ -1704,7 +1705,7 @@ const PEOPLE = [
 	car:    true, 
     helma:  "1",
     vesta:  "1",
-    boty:   "1x vel: ",
+    boty:   "1x vel: 40, 1x(23.11.26)",
     zamek:  "",
   },
   {
@@ -1876,7 +1877,7 @@ const PEOPLE = [
     flag:  "🇺🇦",
     locker: 84,
     dispatcher: "",
-    city:       "Hradec Králové",
+    city:       "Hradec Králové - Ubytovna",
     dovolena:   "", 
     helma:  "1",
     vesta:  "1",
@@ -1939,7 +1940,7 @@ const PEOPLE = [
     flag:  "🇺🇦",
     locker: 86,
     dispatcher: "Matěj - 1 Hala",
-    city:       "Hradec Králové",
+    city:       "Hradec Králové - Ubytovna",
     dovolena:   "", 
 	car:    true, 
     helma:  "1",
@@ -2109,6 +2110,7 @@ const PEOPLE = [
     flag:  "🇺🇦",
     locker: 75,
     dispatcher: "Martin - 2 Hala",
+    city:       "Hradec Králové",
     city:       "",
     dovolena:   "", 
     helma:  "1",
@@ -2157,7 +2159,8 @@ const PEOPLE = [
     photo: "photos/srebniuk_denys.jpg",
     flag:  "🇺🇦",
     locker: 87,
-    dispatcher: "",
+    dispatcher: "Matěj - 1 Hala",
+    city:       "Hradec Králové",
     city:       "",
     dovolena:   "", 
     helma:  "1",
@@ -2687,19 +2690,7 @@ avatarWrap.appendChild(flagEl);
     if (on) { b.style.background = d.color; b.style.borderColor = d.color; }
     b.innerHTML = '<svg viewBox="0 0 16 16"><polyline points="2,8 6,12 14,4"/></svg><span class="btn-label"></span>';
     const lbl = b.querySelector('.btn-label'); lbl.textContent = d.short; lbl.style.color = d.color;
-    // Не даємо кнопці забрати фокус у поля пошуку (інакше клавіатура закривається і курсор зникає)
-    b.addEventListener('mousedown', (e) => e.preventDefault());
-    b.addEventListener('click', (e) => {
-      e.stopPropagation();
-      // Очищаємо поле пошуку при будь-якому натисканні на галочку (поставити/зняти).
-      // render() у applyLists() бере значення з #search, тому список одразу показується без фільтра.
-      const searchEl = document.getElementById('search');
-      const hadFocus = searchEl && (document.activeElement === searchEl || searchEl.value !== '');
-      if (searchEl) searchEl.value = '';
-      div.classList.add('card-removing'); toggleList(person.en, d.id, window.scrollY);
-      // Якщо курсор був у полі пошуку — залишаємо його там, щоб одразу вводити наступне ім'я
-      if (hadFocus) searchEl.focus({ preventScroll: true });
-    });
+    b.addEventListener('click', (e) => { e.stopPropagation(); div.classList.add('card-removing'); toggleList(person.en, d.id, window.scrollY); });
     rightCol.appendChild(b);
   });
 
