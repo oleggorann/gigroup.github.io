@@ -1183,8 +1183,6 @@
   <button class="export-bottom-btn danger" onclick="clearLists()">🗑 Vymazat seznamy</button>
   <!-- Кнопка експорту — в самому низу після всіх списків -->
   <button class="export-bottom-btn" onclick="exportToCSV()">↓ Export seznamu</button>
-  <!-- Експорт відвідувань за місяць із архіву (archive/ у Firebase) -->
-  <button class="export-bottom-btn" onclick="openArchive()">📅 Export za měsíc</button>
 
 </main>
 
@@ -1434,18 +1432,6 @@
       <button onclick="closeListModal()" style="position:absolute;right:0;background:none;border:none;color:var(--text-muted);font-size:18px;cursor:pointer;line-height:1;padding:2px 6px;">✕</button>
     </div>
     <div id="list-modal-body"></div>
-  </div>
-</div>
-
-<!-- ARCHIVE MODAL — експорт відвідувань за місяць -->
-<div class="stock-modal" id="arch-modal" onclick="if(event.target===this)closeArchive()">
-  <div class="stock-box" onclick="event.stopPropagation()">
-    <div style="position:relative;display:flex;align-items:center;justify-content:center;margin-bottom:14px;">
-      <div class="stock-title" style="margin-bottom:0">Export za měsíc</div>
-      <button onclick="closeArchive()" style="position:absolute;right:0;background:none;border:none;color:var(--text-muted);font-size:18px;cursor:pointer;line-height:1;padding:2px 6px;">✕</button>
-    </div>
-    <select id="arch-month" style="width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:6px;color:var(--text);font-family:'JetBrains Mono',monospace;font-size:13px;padding:10px 8px;margin-bottom:10px;"></select>
-    <button class="stock-list-btn" id="arch-btn" style="width:100%" onclick="downloadArchive()">↓ Stáhnout (CSV)</button>
   </div>
 </div>
 
@@ -3070,14 +3056,6 @@ function clearLists() {
   const clr = ALLDEFS.filter(d => !d.perm);   // і приховані списки теж чистяться
   if (!clr.some(d => (SETS[d.id] || []).length)) { showExportToast('⚠️ Seznamy jsou prázdné'); return; }
   if (!confirm('Vymazat seznamy (kromě trvalých)?\n' + clr.map(d => `${d.short}${d.hide ? ' (skrytý)' : ''} — ${(SETS[d.id] || []).length}`).join('\n'))) return;
-  // Архів: перед очищенням зберігаємо знімок списків за день у Firebase (archive/РРРР-ММ-ДД_ГГММСС)
-  const arch = [];
-  clr.forEach(d => (SETS[d.id] || []).forEach(n => arch.push({ n: String(n), l: String(d.id), s: String(d.short || d.id) })));
-  if (arch.length) {
-    const _n = new Date(), _p = x => String(x).padStart(2, '0');
-    const _k = `${_n.getFullYear()}-${_p(_n.getMonth() + 1)}-${_p(_n.getDate())}_${_p(_n.getHours())}${_p(_n.getMinutes())}${_p(_n.getSeconds())}`;
-    dbWrite(dbRef.child('archive/' + _k).set({ t: firebase.database.ServerValue.TIMESTAMP, r: arch }));
-  }
   const ids = new Set(clr.map(d => d.id)), u = {};
   Object.entries(remote.lists).forEach(([k, o]) => { if (ids.has(o.l)) { u[k] = null; delete remote.lists[k]; } });
   applyLists();
@@ -3474,93 +3452,6 @@ function exportToCSV() {
   URL.revokeObjectURL(url);
 
   showExportToast('✓ Exportováno');
-}
-
-// ── Експорт відвідувань за місяць (з архіву archive/ у Firebase) ──────────
-// Таблиця: рядки — люди, стовпці — дні місяця (у клітинці — назва списку),
-// далі Σ по кожному списку та «Celkem» (кількість днів). Внизу — кількість людей за день.
-function archCsvCell(v) {
-  v = String(v);
-  return /[";\r\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
-}
-function buildArchiveCsv(snaps, ym, order) {
-  const [Y, M] = ym.split('-').map(Number);
-  const dim = new Date(Y, M, 0).getDate();               // кількість днів у місяці
-  const people = new Map();                              // ім'я -> Map(день -> [списки])
-  const seen = [];                                       // всі назви списків, що трапились
-  Object.entries(snaps || {}).forEach(([k, v]) => {
-    const day = parseInt(k.slice(8, 10), 10);
-    if (!v || !day) return;
-    Object.values(v.r || {}).forEach(e => {
-      if (!e || !e.n) return;
-      const lab = e.s || e.l || '?';
-      if (!seen.includes(lab)) seen.push(lab);
-      if (!people.has(e.n)) people.set(e.n, new Map());
-      const dm = people.get(e.n);
-      if (!dm.has(day)) dm.set(day, []);
-      if (!dm.get(day).includes(lab)) dm.get(day).push(lab);
-    });
-  });
-  // Порядок списків: як у налаштуваннях, потім решта
-  const labels = [...(order || []).filter(l => seen.includes(l)), ...seen.filter(l => !(order || []).includes(l))];
-  const days = Array.from({ length: dim }, (_, i) => i + 1);
-  const rows = [['Jméno', ...days, ...labels.map(l => 'Σ ' + l), 'Celkem']];
-  const perDay = days.map(() => 0);
-  [...people.keys()].sort((a, b) => a.localeCompare(b, 'cs')).forEach(name => {
-    const dm = people.get(name);
-    const cnt = labels.map(l => days.filter(d => (dm.get(d) || []).includes(l)).length);
-    const row = [name];
-    days.forEach((d, i) => { const x = dm.get(d); if (x) perDay[i]++; row.push(x ? x.join('+') : ''); });
-    rows.push([...row, ...cnt, [...dm.keys()].length]);
-  });
-  rows.push(['Počet za den', ...perDay, ...labels.map(() => ''), '']);
-  return rows.map(r => r.map(archCsvCell).join(';')).join('\n') + '\n';
-}
-function saveTextFile(fname, text, mime) {
-  const blob = new Blob(['\uFEFF' + text], { type: mime });   // BOM — щоб Excel правильно показав кирилицю/čeština
-  // Android-додаток (WebView): передаємо файл у нативний код, як в exportToCSV
-  if (window.AndroidBridge && typeof window.AndroidBridge.saveFile === 'function') {
-    const reader = new FileReader();
-    reader.onloadend = function () {
-      const base64 = String(reader.result).split(',')[1] || '';
-      try { window.AndroidBridge.saveFile(base64, fname, mime); showExportToast('✓ Uloženo do Downloads'); }
-      catch (err) { showExportToast('❌ Chyba exportu'); }
-    };
-    reader.onerror = function () { showExportToast('❌ Chyba exportu'); };
-    reader.readAsDataURL(blob);
-    return;
-  }
-  const url = URL.createObjectURL(blob), a = document.createElement('a');
-  a.href = url; a.download = fname;
-  document.body.appendChild(a); a.click(); document.body.removeChild(a);
-  URL.revokeObjectURL(url);
-  showExportToast('✓ Exportováno');
-}
-function openArchive() {
-  const sel = document.getElementById('arch-month');
-  sel.innerHTML = '';
-  const now = new Date();
-  for (let i = 0; i < 12; i++) {                         // поточний місяць + 11 попередніх
-    const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
-    const o = document.createElement('option');
-    o.value = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
-    o.textContent = d.toLocaleDateString('cs-CZ', { month: 'long', year: 'numeric' });
-    sel.appendChild(o);
-  }
-  document.getElementById('arch-modal').classList.add('active');
-}
-function closeArchive() { document.getElementById('arch-modal').classList.remove('active'); }
-function downloadArchive() {
-  const ym = document.getElementById('arch-month').value, btn = document.getElementById('arch-btn');
-  const label = btn.textContent;
-  btn.disabled = true; btn.textContent = '…';
-  dbRef.child('archive').orderByKey().startAt(ym).endAt(ym + '\uf8ff').once('value').then(snap => {
-    const snaps = snap.val();
-    if (!snaps) { showExportToast('⚠️ Za tento měsíc nejsou záznamy'); return; }
-    saveTextFile('GiGroup_archiv_' + ym + '.csv', buildArchiveCsv(snaps, ym, ALLDEFS.map(d => d.short)), 'text/csv;charset=utf-8;');
-    closeArchive();
-  }).catch(err => { console.error(err); showExportToast('❌ Chyba načtení archivu'); })
-    .then(() => { btn.disabled = false; btn.textContent = label; });
 }
 
 function showExportToast(msg) {
