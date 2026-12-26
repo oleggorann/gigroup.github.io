@@ -773,6 +773,16 @@
   .export-bottom-btn:active { opacity: .7; }
   .export-bottom-btn.danger:hover { border-color: #ef4444; color: #ef4444; }
 
+.export-row { display: flex; gap: 8px; margin: 20px 12px 8px; }
+.export-row .export-bottom-btn {
+  flex: 1;            /* кнопки однакової ширини */
+  width: auto;
+  margin: 0;          /* відступи тепер у контейнера */
+  padding: 12px 6px;
+  font-size: 9px;     /* трохи менший шрифт, щоб текст влізав у половину ширини */
+  letter-spacing: .03em;
+}
+
   /* ── Export toast ── */
   .export-toast {
     position: fixed;
@@ -1180,9 +1190,10 @@
 
   <div id="lists-container"></div>
 
-  <button class="export-bottom-btn danger" onclick="clearLists()">🗑 Vymazat seznamy</button>
-  <!-- Кнопка експорту — в самому низу після всіх списків -->
+ <div class="export-row">
   <button class="export-bottom-btn" onclick="exportToCSV()">↓ Export seznamu</button>
+  <button class="export-bottom-btn danger" onclick="clearLists()">🗑 Vymazat seznamy</button>
+</div>
 
 </main>
 
@@ -3917,7 +3928,7 @@ function logHistory(e) {
     getIP().then(ip => { e.ip = ip || ''; const r = ref.set(e); if (r && r.catch) r.catch(() => {}); });
   } catch (err) { console.error(err); }
 }
-getIP();
+if (HISTORY_ON) getIP();
 function openHistory() {
   renderListModal('🕘 Historie změn', []);
   const body = document.getElementById('list-modal-body');
