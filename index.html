@@ -3921,14 +3921,24 @@ function getIP() {
     .catch(() => { _ipT = 0; return ''; });
   return _ipP;
 }
+// ╔══════════════════════════════════════════════════════════════╗
+// ║  ПЕРЕМИКАЧ ІСТОРІЇ (Historie změn)                           ║
+// ║  Змінюй ТІЛЬКИ слово після знака «=» у рядку нижче:          ║
+// ║    const HISTORY_ON = false;  → запис ПРИЗУПИНЕНО            ║
+// ║    const HISTORY_ON = true;   → запис УВІМКНЕНО║
+// ╚══════════════════════════════════════════════════════════════╝
+const HISTORY_ON = false;
+
 function logHistory(e) {
+  if (!HISTORY_ON) return;     // історія на паузі — нічого не записуємо
   try {
     const ref = dbRef.child('history').push();   // ключ створюється одразу -> порядок записів = порядок кліків
     e.t = firebase.database.ServerValue.TIMESTAMP;
     getIP().then(ip => { e.ip = ip || ''; const r = ref.set(e); if (r && r.catch) r.catch(() => {}); });
   } catch (err) { console.error(err); }
 }
-if (HISTORY_ON) getIP();
+if (HISTORY_ON) getIP();       // IP-адресу запитуємо лише коли історія увімкнена
+
 function openHistory() {
   renderListModal('🕘 Historie změn', []);
   const body = document.getElementById('list-modal-body');
